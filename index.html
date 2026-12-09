@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sound Box Studio</title>
+<meta name="description" content="Elkonin sound boxes with Frog Baby: hear a word, push a frog for each sound, then map the letters.">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#5BAA4C">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F4F1F3; --bg2:#EAF2E6; --dot:#E7E0E4; --surface:#FFFFFF; --ink:#5A3B2A; --muted:#8C7568; --line:#EBE2E3;
+  --accent:#C4313D; --accent-edge:#8F1E28; --pad:#6FAE55; --pad-edge:#4C8A3A;
+  --box:#FFFAF0; --box-line:#3E7F33;
+  --c:#5BAA4C; --c-edge:#3E7F33; --c-ink:#fff;
+  --v:#F2B632; --v-edge:#C48A10; --v-ink:#4A2E12;
+  --ct:#3F9B98; --ct-edge:#2A7270; --ct-ink:#fff;
+  --vt:#C4313D; --vt-edge:#8F1E28; --vt-ink:#fff;
+  --r:#8C5B3D; --r-edge:#63402A; --r-ink:#fff;
+  --e:#E58B8B; --e-edge:#BD6464; --e-ink:#fff;
+  --ok:#3E9B4F; --bad:#C4313D;
+  --focus:#C4313D;
+  box-sizing:border-box;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#231D1B; --bg2:#1E261C; --dot:#2E2623; --surface:#322A27; --ink:#F7EDE6; --muted:#C6B3A8; --line:#4A3F3B;
+    --box:#3B322E; --box-line:#6FAE55; --focus:#F2B632;
+  }
+}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%}
+body{
+  margin:0;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  background-color:var(--bg);
+  background-image:radial-gradient(var(--dot) 1.6px, transparent 1.7px), linear-gradient(180deg, var(--bg) 0%, var(--bg) 55%, var(--bg2) 100%);
+  background-size:22px 22px, 100% 100%;
+  background-attachment:scroll, fixed;
+  color:var(--ink);
+  font-family:"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:16px; line-height:1.5;
+}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:12px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Header */
+.top{max-width:1240px;margin:0 auto;padding:20px 20px 8px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;margin-right:auto}
+.brand img{width:54px;height:auto;display:block;filter:drop-shadow(0 4px 4px rgba(90,59,42,.18))}
+.brand h1{font-family:"Fredoka",sans-serif;font-weight:700;font-size:28px;margin:0;line-height:1.1;letter-spacing:-.01em}
+.brand p{margin:0;font-weight:700;color:var(--muted);font-size:14px}
+.seg{display:flex;background:var(--surface);border:2px solid var(--line);border-radius:999px;padding:4px}
+.seg button{border:0;background:transparent;padding:8px 16px;border-radius:999px;font-weight:800;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--c);color:#fff}
+.pill{border:2px solid var(--line);background:var(--surface);border-radius:999px;padding:9px 16px;font-weight:800}
+.coffee{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:999px;background:var(--v);color:var(--v-ink);box-shadow:0 4px 0 var(--v-edge);text-decoration:none;transition:transform .08s, box-shadow .08s}
+.coffee:hover{transform:translateY(-1px) rotate(-6deg)}
+.coffee:active{transform:translateY(3px);box-shadow:0 1px 0 var(--v-edge)}
+
+/* Levels */
+.levels{max-width:1240px;margin:0 auto;padding:6px 20px 14px;display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 15px;font-weight:800;font-size:14px;color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+
+/* Layout */
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px 48px;display:grid;grid-template-columns:330px 1fr;gap:26px;align-items:start}
+.card{background:var(--surface);border:2px solid var(--line);border-radius:28px;box-shadow:0 14px 30px -18px rgba(90,59,42,.35)}
+.stage{padding:20px;position:sticky;top:16px}
+.bubble{position:relative;background:var(--bg);border:2px solid var(--line);border-radius:18px;padding:12px 16px;font-weight:800;font-size:16px;min-height:76px;margin-bottom:14px}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-11px;width:18px;height:18px;margin-left:-9px;background:var(--bg);border-right:2px solid var(--line);border-bottom:2px solid var(--line);transform:rotate(45deg);border-radius:0 0 4px 0}
+.bubble b{font-family:"Fredoka",sans-serif;font-weight:600;color:var(--vt)}
+.kidwrap{height:250px;display:grid;place-items:end center}
+.kid{max-width:100%;max-height:250px;display:block;filter:drop-shadow(0 10px 10px rgba(90,59,42,.22));transform-origin:50% 100%}
+.hop{animation:hop .5s cubic-bezier(.3,.7,.4,1)}
+@keyframes hop{0%{transform:translateY(0) scale(1,1)}25%{transform:translateY(3px) scale(1.04,.95)}55%{transform:translateY(-18px) scale(.98,1.03)}100%{transform:translateY(0) scale(1,1)}}
+.wiggle{animation:wiggle .5s ease}
+@keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+.progress{margin-top:16px;border-top:2px dashed var(--line);padding-top:14px}
+.progress .row{display:flex;justify-content:space-between;font-weight:800;color:var(--muted);font-size:14px}
+.stars{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;min-height:24px}
+.stars span{width:22px;height:22px;display:block}
+.stars svg{width:100%;height:100%}
+.lvlnote{margin:10px 0 0;color:var(--muted);font-weight:700;font-size:14px}
+
+.play{padding:26px 26px 22px}
+.wordbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.btn{border:0;border-radius:16px;padding:12px 18px;font-weight:800;background:var(--bg);color:var(--ink);box-shadow:0 4px 0 var(--line);transition:transform .08s, box-shadow .08s;display:inline-flex;align-items:center;gap:8px}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.btn:disabled{opacity:.45;cursor:default;transform:none}
+.btn.red{background:var(--accent);color:#fff;box-shadow:0 5px 0 var(--accent-edge)}
+.btn.green{background:var(--c);color:#fff;box-shadow:0 5px 0 var(--c-edge)}
+.btn.teal{background:var(--ct);color:#fff;box-shadow:0 5px 0 var(--ct-edge)}
+.btn.yellow{background:var(--v);color:var(--v-ink);box-shadow:0 5px 0 var(--v-edge)}
+.btn.big{font-size:20px;padding:14px 24px;border-radius:20px}
+.btn svg{width:22px;height:22px;flex:none}
+.btn.glow{animation:glow 1.2s ease-in-out infinite}
+@keyframes glow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.15)}}
+.reveal{margin-left:auto;font-family:"Fredoka",sans-serif;font-weight:600;font-size:34px;letter-spacing:.02em;min-height:44px;color:var(--ink)}
+.reveal.hidden{color:transparent;text-shadow:0 0 14px rgba(140,117,104,.6);user-select:none}
+.task{margin:16px 0 0;font-weight:800;color:var(--muted)}
+
+.boxes{--n:3;--sz:clamp(64px,11vw,128px);display:grid;grid-template-columns:repeat(var(--n),minmax(0,var(--sz)));justify-content:center;gap:clamp(6px,1.6vw,18px);margin:26px 0 8px}
+.box{
+  width:100%;aspect-ratio:1;border-radius:22px;border:5px solid var(--box-line);background:var(--box);
+  display:grid;place-items:center;position:relative;padding:0;transition:transform .15s, background .15s, border-color .15s, box-shadow .15s;
+}
+.box.extra{border-style:dashed;opacity:.85}
+.box.hover{transform:scale(1.06);box-shadow:0 0 0 5px rgba(242,182,50,.55)}
+.box.lit{background:#FFF1C9;border-color:var(--v-edge);transform:translateY(-6px)}
+.box.ok{border-color:var(--ok)}
+.box.bad{border-color:var(--bad);animation:shake .4s}
+@keyframes shake{0%,100%{translate:0}25%{translate:-6px}75%{translate:6px}}
+.box .n{position:absolute;bottom:4px;right:9px;font-weight:800;font-size:12px;color:var(--muted)}
+.box img{width:78%;height:auto;pointer-events:none}
+.box .tile{pointer-events:none;width:84%;height:84%}
+.arrow{display:flex;justify-content:center;margin:0 0 6px;color:var(--muted)}
+.arrow svg{width:60%;max-width:520px;height:24px}
+
+.tray{margin:20px 0 6px;min-height:118px;border:2px dashed var(--line);border-radius:22px;padding:14px;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;background:color-mix(in srgb, var(--bg) 60%, transparent)}
+.tray .empty{color:var(--muted);font-weight:700}
+.token{width:84px;height:84px;border:0;background:transparent;padding:0;touch-action:none;border-radius:50%;transition:transform .12s}
+.token img{width:100%;height:auto;display:block;pointer-events:none;filter:drop-shadow(0 6px 4px rgba(90,59,42,.25))}
+.token:hover{transform:translateY(-3px) rotate(-4deg)}
+.tile{
+  --bgc:var(--c);--edge:var(--c-edge);--tink:var(--c-ink);
+  border:0;background:var(--bgc);color:var(--tink);border-radius:16px;box-shadow:0 6px 0 var(--edge);
+  font-family:"Fredoka",sans-serif;font-weight:600;font-size:38px;line-height:1;min-width:84px;height:84px;padding:0 14px;
+  display:grid;place-items:center;touch-action:none;transition:transform .08s, box-shadow .08s;
+}
+.tile:active{transform:translateY(4px);box-shadow:0 2px 0 var(--edge)}
+.tile.cat-v{--bgc:var(--v);--edge:var(--v-edge);--tink:var(--v-ink)}
+.tile.cat-ct{--bgc:var(--ct);--edge:var(--ct-edge);--tink:var(--ct-ink)}
+.tile.cat-vt{--bgc:var(--vt);--edge:var(--vt-edge);--tink:var(--vt-ink)}
+.tile.cat-r{--bgc:var(--r);--edge:var(--r-edge);--tink:var(--r-ink)}
+.tile.cat-e{--bgc:var(--e);--edge:var(--e-edge);--tink:var(--e-ink)}
+.box .tile{font-size:clamp(26px,4.2vw,46px);min-width:0;padding:0;box-shadow:0 4px 0 var(--edge)}
+.ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;opacity:.92;transform-origin:center}
+.lifting{opacity:.3}
+.landed{animation:land .32s cubic-bezier(.3,.7,.4,1)}
+@keyframes land{0%{transform:scale(.6) translateY(-20px)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
+
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.actions .spacer{flex:1}
+
+/* Dialogs */
+dialog{border:0;border-radius:26px;padding:0;background:var(--surface);color:var(--ink);width:min(680px,94vw);box-shadow:0 30px 60px -20px rgba(0,0,0,.45)}
+dialog::backdrop{background:rgba(35,29,27,.45)}
+.dlg{padding:24px 26px}
+.dlg h2{font-family:"Fredoka",sans-serif;font-weight:700;margin:0 0 4px;font-size:26px}
+.dlg .sub{margin:0 0 16px;color:var(--muted);font-weight:700}
+.field{margin:14px 0}
+.field label{display:block;font-weight:800;margin-bottom:6px}
+.field .hint{font-size:14px;color:var(--muted);font-weight:600;margin-top:4px}
+select,input[type=text],textarea{width:100%;border:2px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--bg)}
+textarea{min-height:170px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:15px;line-height:1.6}
+.check{display:flex;gap:10px;align-items:flex-start;margin:12px 0;font-weight:700}
+.check input{width:22px;height:22px;margin-top:2px;accent-color:var(--c);flex:none}
+.check small{display:block;color:var(--muted);font-weight:600}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.dlgfoot{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;padding:16px 26px;border-top:2px solid var(--line)}
+.preview{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto;margin-top:8px}
+.pv{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:800}
+.pv .w{min-width:70px}
+.pv .tile{font-size:16px;height:32px;min-width:32px;padding:0 8px;border-radius:9px;box-shadow:0 3px 0 var(--edge)}
+.pv .warn{color:var(--bad);font-size:14px}
+.status{font-weight:700;color:var(--muted);font-size:14px}
+
+/* Round summary */
+.summary{text-align:center}
+.summary img{width:220px;height:auto;display:block;margin:0 auto 6px}
+.summary .big{font-family:"Fredoka",sans-serif;font-size:30px;font-weight:700;margin:0}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:var(--surface);padding:10px 18px;border-radius:999px;font-weight:800;transition:transform .25s;z-index:60;max-width:90vw;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+footer{max-width:1240px;margin:0 auto;padding:0 20px 30px;color:var(--muted);font-weight:700;font-size:13px;text-align:center}
+footer a{color:inherit}
+
+@media (max-width:900px){
+  .wrap{grid-template-columns:1fr}
+  .stage{position:static;display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center;padding:14px}
+  .kidwrap{height:130px;grid-column:1;grid-row:1}
+  .bubble{grid-column:2;grid-row:1}
+  .kid{max-height:130px}
+  .bubble{margin:0;min-height:0}
+  .bubble::after{left:-11px;top:50%;bottom:auto;margin:-9px 0 0;transform:rotate(135deg)}
+  .progress{grid-column:1/-1;margin-top:4px}
+  .lvlnote{display:none}
+  .play{padding:18px 16px}
+  .reveal{font-size:28px}
+}
+@media (max-width:520px){
+  .brand h1{font-size:23px}
+  .token{width:66px;height:66px}
+  .tile{height:68px;min-width:68px;font-size:32px}
+  .box{border-width:4px;border-radius:16px}
+}
+@media (prefers-reduced-motion: reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <img src="assets/frog-baby.webp" alt="" width="54" height="60">
+    <div>
+      <h1>Sound Box Studio</h1>
+      <p>Hear it. Push it. Map it.</p>
+    </div>
+  </div>
+  <div class="seg" role="group" aria-label="Mode">
+    <button id="modeSound" aria-pressed="true">Sound Boxes</button>
+    <button id="modeLetter" aria-pressed="false">Letter Boxes</button>
+  </div>
+  <button class="pill" id="openTeacher">Teacher</button>
+  <button class="pill" id="openSettings">Settings</button>
+  <a class="coffee" href="https://buymeacoffee.com/henryyu" target="_blank" rel="noopener" aria-label="Buy me a coffee (opens in a new tab)" title="Buy me a coffee">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9z"/>
+      <path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17"/>
+      <path d="M8 3.5c-.6.8-.6 1.7 0 2.5M11.5 3.5c-.6.8-.6 1.7 0 2.5"/>
+    </svg>
+  </a>
+</header>
+
+<nav class="levels" id="levels" aria-label="Word sets"></nav>
+
+<main class="wrap">
+  <aside class="card stage" aria-label="Frog Baby">
+    <div class="bubble" id="bubble" aria-live="polite">Hi! Tap <b>Listen</b> to hear a word.</div>
+    <div class="kidwrap"><img class="kid" id="kid" src="assets/frog-baby.webp" alt="Frog Baby"></div>
+    <div class="progress">
+      <div class="row"><span id="countText">Word 1 of 10</span><span id="setText"></span></div>
+      <div class="stars" id="stars" aria-label="Stars earned"></div>
+      <p class="lvlnote" id="lvlNote"></p>
+    </div>
+  </aside>
+
+  <section class="card play" aria-label="Sound boxes">
+    <div class="wordbar">
+      <button class="btn red big" id="listenBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+        Listen
+      </button>
+      <button class="btn teal" id="slowBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+        Say it slowly
+      </button>
+      <div class="reveal hidden" id="reveal" aria-hidden="true">word</div>
+    </div>
+    <p class="task" id="task">Push one frog into a box for each sound you hear.</p>
+
+    <div class="boxes" id="boxes"></div>
+    <div class="arrow" aria-hidden="true"><svg viewBox="0 0 400 24" preserveAspectRatio="none"><path d="M4 12h380" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 12"/><path d="M378 4l14 8-14 8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+
+    <div class="tray" id="tray" aria-label="Pieces to push"></div>
+
+    <div class="actions">
+      <button class="btn" id="undoBtn">Undo</button>
+      <button class="btn" id="clearBtn">Clear</button>
+      <span class="spacer"></span>
+      <button class="btn yellow" id="mapBtn" hidden>Map the letters</button>
+      <button class="btn green big" id="checkBtn">Check</button>
+      <button class="btn red big" id="nextBtn" hidden>Next word</button>
+    </div>
+  </section>
+</main>
+
+<footer>Made by Dr. Henry Yu, Teachers College, Ball State University. Sounds from <a href="https://hyeonhoyu.github.io/Phonogram-Studio/" target="_blank" rel="noopener">Phonogram Studio</a>.</footer>
+
+<!-- Settings -->
+<dialog id="settingsDlg" aria-labelledby="setTitle">
+  <form method="dialog">
+    <div class="dlg">
+      <h2 id="setTitle">Settings</h2>
+      <p class="sub">These stay on this device.</p>
+      <div class="row2">
+        <div class="field">
+          <label for="voiceSel">Word voice</label>
+          <select id="voiceSel"></select>
+          <div class="hint">Used when no AI voice file exists for the word.</div>
+        </div>
+        <div class="field">
+          <label for="rateSel">Speaking speed</label>
+          <select id="rateSel">
+            <option value="0.6">Slow</option>
+            <option value="0.8">A little slow</option>
+            <option value="1">Normal</option>
+          </select>
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" id="optEach"><span>Hear each sound as a piece lands<small>Models the sound for that box. Turned off automatically in challenge mode.</small></span></label>
+      <label class="check"><input type="checkbox" id="optChallenge"><span>Challenge mode: always show 5 boxes<small>Students decide how many sounds the word has.</small></span></label>
+      <label class="check"><input type="checkbox" id="optShow"><span>Show the written word in Sound Boxes mode<small>Off keeps the task purely about listening.</small></span></label>
+      <label class="check"><input type="checkbox" id="optAutoplay"><span>Play each new word automatically</span></label>
+      <p class="status" id="audioStatus"></p>
+    </div>
+    <div class="dlgfoot"><button class="btn green" value="close">Done</button></div>
+  </form>
+</dialog>
+
+<!-- Teacher -->
+<dialog id="teacherDlg" aria-labelledby="tTitle">
+  <div class="dlg">
+    <h2 id="tTitle">Teacher: my word list</h2>
+    <p class="sub">One word per line. Write the sounds with dashes, one box per sound.</p>
+    <div class="field">
+      <label for="listName">List name</label>
+      <input type="text" id="listName" placeholder="Week 3 words" maxlength="40">
+    </div>
+    <div class="field">
+      <label for="listText">Words</label>
+      <textarea id="listText" spellcheck="false" placeholder="ship = sh-i-p&#10;cat = c-a-t&#10;is = i-s:2&#10;frog"></textarea>
+      <div class="hint">Type just the word and press <b>Suggest sounds</b> to fill in the boxes. Add :2 or :3 to pick another sound of a phonogram, like s:2 for /z/.</div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label for="roundSel">Words per round</label>
+        <select id="roundSel"><option value="5">5</option><option value="10">10</option><option value="0">All words</option></select>
+      </div>
+      <div class="field">
+        <label for="orderSel">Order</label>
+        <select id="orderSel"><option value="shuffle">Shuffle</option><option value="list">As listed</option></select>
+      </div>
+    </div>
+    <div class="preview" id="preview" aria-live="polite"></div>
+  </div>
+  <div class="dlgfoot">
+    <button class="btn" id="suggestBtn">Suggest sounds</button>
+    <button class="btn teal" id="shareBtn">Copy student link</button>
+    <button class="btn" id="tCancel">Close</button>
+    <button class="btn green" id="useList">Use this list</button>
+  </div>
+</dialog>
+
+<!-- Round summary -->
+<dialog id="doneDlg" aria-labelledby="doneTitle">
+  <div class="dlg summary">
+    <img src="assets/love.webp" alt="Frog Baby cheering with hearts">
+    <p class="big" id="doneTitle">Round complete!</p>
+    <p class="sub" id="doneText"></p>
+  </div>
+  <div class="dlgfoot" style="justify-content:center">
+    <button class="btn" id="againBtn">Play again</button>
+    <button class="btn green" id="nextSetBtn">Next word set</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="data.js"></script>
+<script src="words.js"></script>
+<script>
+(function(){
+"use strict";
+function $(id){return document.getElementById(id);}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+var toastT;
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove("show");},2600);}
+
+/* ---------- Phonogram data ---------- */
+var P={};
+window.PHONOGRAMS.forEach(function(r){P[r[0]]={t:r[0],g:r[1],s:r[2]};});
+var KEYWORD={}; /* word -> audio base of a Phonogram Studio keyword recording */
+window.PHONOGRAMS.forEach(function(r){r[2].forEach(function(s,i){if(!KEYWORD[s[1]])KEYWORD[s[1]]=r[0]+"-"+i+"-word";});});
+var SEG_KEYS=Object.keys(P).filter(function(k){return P[k].g!=="e"&&["ti","ci","si"].indexOf(k)<0;}).sort(function(a,b){return b.length-a.length;});
+
+function parseSegs(str){
+  return str.split("-").map(function(s){
+    s=s.trim().toLowerCase();
+    var m=s.match(/^([a-z]+)(?::(\d))?$/);
+    if(!m)return {g:s,i:0,ok:false,cat:"c"};
+    var g=m[1],n=m[2]?(+m[2]-1):0,p=P[g];
+    var ok=!!(p&&p.s[n]);
+    return {g:g,i:ok?n:0,ok:ok,cat:p?p.g:"c",label:ok?p.s[n][0]:""};
+  }).filter(function(s){return s.g;});
+}
+function autoSeg(word){
+  var w=word.toLowerCase().replace(/[^a-z]/g,""),out=[],i=0;
+  while(i<w.length){
+    var hit=null;
+    for(var k=0;k<SEG_KEYS.length;k++){if(w.substr(i,SEG_KEYS[k].length)===SEG_KEYS[k]){hit=SEG_KEYS[k];break;}}
+    if(!hit)hit=w[i];
+    out.push(hit);i+=hit.length;
+  }
+  return out.join("-");
+}
+function parseLine(line){
+  line=line.trim();if(!line)return null;
+  var parts=line.split("=");
+  var word=parts[0].trim().toLowerCase().replace(/[^a-z']/g,"");
+  if(!word)return null;
+  var segStr=(parts[1]||"").trim()||autoSeg(word);
+  var segs=parseSegs(segStr);
+  if(!segs.length)return null;
+  return {w:word,segs:segs,src:word+" = "+segs.map(function(s){return s.g+(s.i?":"+(s.i+1):"");}).join("-")};
+}
+
+/* ---------- State ---------- */
+var LS="sound-box-studio";
+var defaults={mode:"sound",level:"cvc",rate:0.8,voiceURI:"",each:true,challenge:false,showWord:false,autoplay:true,round:10,order:"shuffle",customName:"",customText:""};
+var S=Object.assign({},defaults);
+try{Object.assign(S,JSON.parse(localStorage.getItem(LS)||"{}"));}catch(e){}
+function save(){try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){}}
+
+/* Shared link: #list=...&name=... */
+(function readHash(){
+  if(!location.hash||location.hash.length<3)return;
+  try{
+    var q=new URLSearchParams(location.hash.slice(1));
+    var list=q.get("list");
+    if(list){
+      S.customText=list.split("|").join("\n");
+      S.customName=q.get("name")||"Shared list";
+      S.level="custom";
+      if(q.get("round"))S.round=+q.get("round");
+      if(q.get("order"))S.order=q.get("order");
+      if(q.get("mode"))S.mode=q.get("mode")==="letter"?"letter":"sound";
+      save();
+    }
+  }catch(e){}
+})();
+
+function customWords(){return (S.customText||"").split("\n").map(parseLine).filter(Boolean);}
+function levelList(){
+  var arr=window.LEVELS.map(function(L){return {id:L.id,name:L.name,note:L.note,words:L.words.map(parseLine).filter(Boolean)};});
+  var cw=customWords();
+  if(cw.length)arr.push({id:"custom",name:S.customName||"My list",note:"Teacher list: "+cw.length+" words.",words:cw});
+  return arr;
+}
+function currentLevel(){var ls=levelList();for(var i=0;i<ls.length;i++)if(ls[i].id===S.level)return ls[i];return ls[1]||ls[0];}
+
+var G={queue:[],idx:0,word:null,slots:[],tray:[],history:[],solved:false,tries:0,firstTry:0,stars:[],busy:false};
+
+/* ---------- Audio ---------- */
+var aiFiles={},teacherRecs=new Map(),currentAudio=null,voices=[];
+function loadPack(){
+  return fetch("audio/pack.json").then(function(r){if(!r.ok)throw 0;return r.json();})
+    .then(function(pk){aiFiles=pk.files||{};}).catch(function(){});
+}
+/* Read-only: teacher recordings made in Phonogram Studio on this same site and browser. */
+function loadTeacherRecs(){
+  return new Promise(function(res){
+    try{
+      if(!window.indexedDB)return res();
+      var check=indexedDB.databases?indexedDB.databases().then(function(l){return l.some(function(d){return d.name==="phonogram-studio";});}):Promise.resolve(true);
+      check.then(function(exists){
+        if(!exists)return res();
+        var r=indexedDB.open("phonogram-studio");
+        r.onupgradeneeded=function(){try{r.transaction.abort();}catch(e){}};
+        r.onerror=function(){res();};r.onblocked=function(){res();};
+        r.onsuccess=function(){
+          var d=r.result;
+          if(!d.objectStoreNames.contains("rec")){d.close();return res();}
+          try{
+            var cur=d.transaction("rec","readonly").objectStore("rec").openCursor();
+            cur.onsuccess=function(){var c=cur.result;if(c){teacherRecs.set(c.key,c.value);c.continue();}else{d.close();res();}};
+            cur.onerror=function(){d.close();res();};
+          }catch(e){d.close();res();}
+        };
+      }).catch(function(){res();});
+    }catch(e){res();}
+  });
+}
+function pickVoice(){
+  for(var i=0;i<voices.length;i++)if(voices[i].voiceURI===S.voiceURI)return voices[i];
+  for(var j=0;j<voices.length;j++)if(/en-US/i.test(voices[j].lang))return voices[j];
+  return voices[0]||null;
+}
+function loadVoices(){
+  if(!("speechSynthesis" in window))return;
+  voices=speechSynthesis.getVoices().filter(function(v){return /^en/i.test(v.lang);});
+  var sel=$("voiceSel");sel.innerHTML="";var cur=pickVoice();
+  voices.forEach(function(v){var o=el("option",null,v.name+" ("+v.lang+")");o.value=v.voiceURI;if(cur&&v.voiceURI===cur.voiceURI)o.selected=true;sel.appendChild(o);});
+  if(!voices.length)sel.appendChild(el("option",null,"Default voice"));
+}
+if("speechSynthesis" in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices;}
+function speak(text,rate){
+  return new Promise(function(res){
+    if(!("speechSynthesis" in window))return res();
+    var done=false;function fin(){if(!done){done=true;res();}}
+    try{var u=new SpeechSynthesisUtterance(text);u.rate=rate||S.rate;u.lang="en-US";var v=pickVoice();if(v)u.voice=v;u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);setTimeout(fin,5000);}catch(e){fin();}
+  });
+}
+function playSrc(src,isBlob){
+  return new Promise(function(res){
+    var url=isBlob?URL.createObjectURL(src):src;var a=new Audio(url);currentAudio=a;
+    var done=false;function fin(){if(!done){done=true;if(isBlob)URL.revokeObjectURL(url);res();}}
+    a.playbackRate=S.rate<1?Math.max(.75,S.rate+.1):1;
+    a.onended=fin;a.onerror=fin;a.play().catch(fin);setTimeout(fin,6000);
+  });
+}
+function stopAll(){
+  if("speechSynthesis" in window)speechSynthesis.cancel();
+  if(currentAudio){try{currentAudio.pause();}catch(e){}currentAudio=null;}
+}
+function playSound(seg){
+  if(!seg)return Promise.resolve();
+  var rk=seg.g+"|"+seg.i;
+  if(teacherRecs.has(rk))return playSrc(teacherRecs.get(rk),true);
+  var k=seg.g+"-"+seg.i+"-sound";
+  if(aiFiles[k])return playSrc(aiFiles[k]);
+  var p=P[seg.g];
+  return speak(p?p.s[seg.i][1]:seg.g,S.rate); /* fallback: say the keyword */
+}
+function playWord(w){
+  var k=KEYWORD[w.w];
+  if(k&&aiFiles[k])return playSrc(aiFiles[k]);
+  return speak(w.w);
+}
+
+/* ---------- Frog Baby ---------- */
+var KID={hello:"assets/frog-baby.webp",listen:"assets/listen.webp",think:"assets/think.webp",yay:"assets/celebrate.webp",wow:"assets/wow.webp",love:"assets/love.webp"};
+Object.keys(KID).forEach(function(k){var i=new Image();i.src=KID[k];});
+function kid(state,html,anim){
+  var k=$("kid");
+  if(k.getAttribute("src")!==KID[state])k.src=KID[state];
+  k.classList.remove("hop","wiggle");void k.offsetWidth;
+  if(anim)k.classList.add(anim);
+  if(html!=null)$("bubble").innerHTML=html;
+}
+var CHEERS=["You did it!","Super listening!","Great job!","Ribbit! That is right!","Wow, nice work!"];
+
+/* ---------- Rendering ---------- */
+function renderLevels(){
+  var nav=$("levels");nav.innerHTML="";
+  levelList().forEach(function(L){
+    var b=el("button","chip",L.name);b.setAttribute("aria-pressed",String(L.id===currentLevel().id));
+    b.addEventListener("click",function(){S.level=L.id;save();renderLevels();startRound();});
+    nav.appendChild(b);
+  });
+}
+function renderMode(){
+  $("modeSound").setAttribute("aria-pressed",String(S.mode==="sound"));
+  $("modeLetter").setAttribute("aria-pressed",String(S.mode==="letter"));
+}
+function star(full){
+  var s=el("span");
+  s.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2 6.4 20.2l1.1-6.3L2.9 9.5l6.3-.9z" fill="'+(full?"#F2B632":"none")+'" stroke="'+(full?"#C48A10":"currentColor")+'" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  s.style.color="var(--line)";return s;
+}
+function renderProgress(){
+  var n=G.queue.length;
+  $("countText").textContent="Word "+Math.min(G.idx+1,n)+" of "+n;
+  $("setText").textContent=currentLevel().name;
+  $("lvlNote").textContent=currentLevel().note;
+  var st=$("stars");st.innerHTML="";
+  for(var i=0;i<n;i++)st.appendChild(star(i<G.stars.length));
+}
+function boxCount(){return S.mode==="sound"&&S.challenge?Math.max(5,G.word.segs.length):G.word.segs.length;}
+
+function catOf(g){return P[g]?P[g].g:"c";}
+function makeTile(g){var t=el("span","tile cat-"+catOf(g),g);return t;}
+function makeTokenImg(n){var im=el("img");im.src=n%2?"assets/frog-teal.webp":"assets/frog-green.webp";im.alt="";return im;}
+
+function renderBoxes(landedAt){
+  var wrap=$("boxes");wrap.innerHTML="";
+  var n=boxCount(),real=G.word.segs.length;
+  wrap.style.setProperty("--n",n);
+  for(var i=0;i<n;i++){
+    (function(i){
+      var b=el("button","box"+(i>=real&&S.mode==="sound"&&S.challenge?" extra":""));
+      b.dataset.i=i;
+      var item=G.slots[i];
+      if(item){
+        if(item.kind==="token")b.appendChild(makeTokenImg(item.n));
+        else b.appendChild(makeTile(item.g));
+        b.setAttribute("aria-label","Box "+(i+1)+", filled"+(item.g?" with "+item.g:"")+". Press to take it out.");
+        if(landedAt===i)b.firstChild.classList.add("landed");
+        if(item.ok)b.classList.add("ok");
+      }else{
+        b.setAttribute("aria-label","Box "+(i+1)+", empty");
+      }
+      if(!S.challenge||S.mode==="letter"){var nn=el("span","n",String(i+1));nn.setAttribute("aria-hidden","true");b.appendChild(nn);}
+      b.addEventListener("click",function(){onBoxTap(i);});
+      wrap.appendChild(b);
+    })(i);
+  }
+}
+function renderTray(){
+  var tray=$("tray");tray.innerHTML="";
+  if(!G.tray.length){tray.appendChild(el("span","empty",G.solved?"All done!":"All pieces are in the boxes. Press Check."));return;}
+  G.tray.forEach(function(item){
+    var b;
+    if(item.kind==="token"){b=el("button","token");b.appendChild(makeTokenImg(item.n));b.setAttribute("aria-label","Frog piece");}
+    else{b=el("button","tile cat-"+catOf(item.g),item.g);b.setAttribute("aria-label","Letter tile "+item.g);}
+    b.dataset.id=item.id;
+    attachDrag(b,item);
+    tray.appendChild(b);
+  });
+}
+function renderReveal(){
+  var r=$("reveal");
+  r.textContent=G.word.w;
+  var show=G.solved||(S.mode==="sound"&&S.showWord);
+  r.classList.toggle("hidden",!show);
+  r.setAttribute("aria-hidden",String(!show));
+}
+function renderButtons(){
+  var full=G.slots.slice(0,boxCount()).every(Boolean);
+  var any=G.slots.some(Boolean);
+  $("checkBtn").hidden=G.solved||(S.mode==="sound"&&!S.challenge);
+  $("checkBtn").disabled=S.mode==="sound"&&S.challenge?!any:!full;
+  $("nextBtn").hidden=!G.solved;
+  $("nextBtn").classList.toggle("glow",G.solved);
+  $("mapBtn").hidden=!(G.solved&&S.mode==="sound");
+  $("undoBtn").disabled=G.solved||!G.history.length;
+  $("clearBtn").disabled=G.solved||!any;
+  $("task").textContent=S.mode==="sound"
+    ?(S.challenge?"How many sounds? Push one frog for each sound. Leave extra boxes empty.":"Push one frog into a box for each sound you hear.")
+    :"Put the letters for each sound in the boxes.";
+}
+function renderAll(landedAt){renderBoxes(landedAt);renderTray();renderReveal();renderButtons();renderProgress();}
+
+/* ---------- Round flow ---------- */
+function startRound(){
+  cancelSeq();
+  var L=currentLevel();
+  var list=S.order==="list"?L.words.slice():shuffle(L.words);
+  var n=+S.round||list.length;
+  G.queue=list.slice(0,Math.min(n,list.length));
+  G.idx=0;G.stars=[];G.firstTry=0;
+  renderLevels();renderMode();
+  loadWord(true);
+}
+function buildPieces(){
+  G.slots=[];G.history=[];G.solved=false;G.tries=0;
+  var n=boxCount();for(var i=0;i<n;i++)G.slots.push(null);
+  var id=0;G.tray=[];
+  if(S.mode==="sound"){
+    for(var k=0;k<n;k++)G.tray.push({id:"p"+(id++),kind:"token",n:k});
+  }else{
+    var segs=G.word.segs;
+    segs.forEach(function(s){G.tray.push({id:"p"+(id++),kind:"tile",g:s.g,i:s.i});});
+    distractors(segs).forEach(function(g){G.tray.push({id:"p"+(id++),kind:"tile",g:g,i:0});});
+    G.tray=shuffle(G.tray);
+  }
+}
+function distractors(segs){
+  var inWord={};segs.forEach(function(s){inWord[s.g]=1;});
+  var multi=currentLevel().words.some(function(w){return w.segs.some(function(s){return s.g.length>1;});});
+  var pool=[];
+  segs.forEach(function(s){
+    Object.keys(P).forEach(function(k){
+      if(inWord[k]||P[k].g==="e"||["ti","ci","si","qu","x","y"].indexOf(k)>=0)return;
+      if(P[k].g===s.cat&&(multi||k.length===1))pool.push(k);
+    });
+  });
+  var out=[];shuffle(pool).forEach(function(g){if(out.length<3&&out.indexOf(g)<0)out.push(g);});
+  return out;
+}
+function loadWord(first){
+  stopAll();
+  if(G.idx>=G.queue.length){finishRound();return;}
+  G.word=G.queue[G.idx];
+  buildPieces();
+  renderAll();
+  kid("listen",S.mode==="sound"?"Listen to the word. How many sounds do you hear?":"Listen, then build the word with letters.");
+  if(S.autoplay&&!first)setTimeout(function(){playWord(G.word);},350);
+}
+function finishRound(){
+  var n=G.queue.length;
+  kid("love","You finished the round!","hop");
+  $("doneText").textContent="You built "+n+" word"+(n===1?"":"s")+". "+G.firstTry+" right on the first try.";
+  try{$("doneDlg").showModal();}catch(e){}
+}
+
+/* ---------- Moves ---------- */
+function placeItem(item,boxIndex){
+  if(G.solved||G.busy)return;
+  cancelSeq();
+  var n=boxCount();
+  if(boxIndex==null){boxIndex=G.slots.findIndex(function(s,i){return !s&&i<n;});}
+  if(boxIndex<0||boxIndex>=n)return;
+  var ti=G.tray.findIndex(function(t){return t.id===item.id;});
+  if(ti<0)return;
+  var displaced=G.slots[boxIndex];
+  G.tray.splice(ti,1);
+  if(displaced)G.tray.push(displaced);
+  G.slots[boxIndex]=item;
+  G.history.push({id:item.id,box:boxIndex,displaced:displaced?displaced.id:null});
+  clearMarks();
+  renderAll(boxIndex);
+  var each=S.each&&!(S.mode==="sound"&&S.challenge);
+  if(each){
+    if(S.mode==="sound"){if(boxIndex<G.word.segs.length)litPlay(boxIndex,G.word.segs[boxIndex]);}
+    else litPlay(boxIndex,{g:item.g,i:item.i});
+  }
+  if(S.mode==="sound"&&!S.challenge&&G.slots.every(Boolean))setTimeout(check,each?650:150);
+}
+function onBoxTap(i){
+  if(G.solved){if(i<G.word.segs.length)litPlay(i,G.word.segs[i]);return;}
+  var item=G.slots[i];
+  if(item){
+    G.slots[i]=null;G.tray.push(item);
+    G.history.push({id:item.id,box:i,removed:true});
+    clearMarks();renderAll();
+  }else if(S.mode==="sound"&&!S.challenge&&i<G.word.segs.length){
+    litPlay(i,G.word.segs[i]);
+  }
+}
+function undo(){
+  var h=G.history.pop();if(!h)return;
+  if(h.removed){
+    var ti=G.tray.findIndex(function(t){return t.id===h.id;});
+    if(ti>=0){G.slots[h.box]=G.tray.splice(ti,1)[0];}
+  }else{
+    var item=G.slots[h.box];G.slots[h.box]=null;
+    if(h.displaced){var di=G.tray.findIndex(function(t){return t.id===h.displaced;});if(di>=0)G.slots[h.box]=G.tray.splice(di,1)[0];}
+    if(item)G.tray.push(item);
+  }
+  clearMarks();renderAll();
+}
+function clearAll(){
+  for(var i=0;i<G.slots.length;i++){if(G.slots[i]){G.tray.push(G.slots[i]);G.slots[i]=null;}}
+  G.history=[];clearMarks();
+  if(S.mode==="sound")G.tray.sort(function(a,b){return a.n-b.n;});
+  renderAll();
+}
+function clearMarks(){G.slots.forEach(function(s){if(s)delete s.ok;});}
+function boxEl(i){return $("boxes").children[i];}
+function litPlay(i,seg){
+  var b=boxEl(i);if(b){b.classList.add("lit");}
+  return playSound(seg).then(function(){if(b)b.classList.remove("lit");});
+}
+function cancelSeq(){G.seq=(G.seq||0)+1;stopAll();Array.prototype.forEach.call(document.querySelectorAll(".box.lit"),function(b){b.classList.remove("lit");});}
+function slowly(quiet){
+  cancelSeq();
+  var my=G.seq,segs=G.word.segs,p=Promise.resolve();
+  if(quiet!==true)kid("listen","Listen to each sound...");
+  segs.forEach(function(s,i){p=p.then(function(){if(my!==G.seq)throw 0;return litPlay(i,s);}).then(function(){return sleep(260);});});
+  return p.then(function(){return sleep(150);}).then(function(){if(my!==G.seq)throw 0;return playWord(G.word);}).catch(function(){});
+}
+
+function check(){
+  if(G.solved||G.busy)return;
+  G.tries++;
+  var n=G.word.segs.length,ok=false;
+  if(S.mode==="sound"){
+    var count=G.slots.filter(Boolean).length;
+    if(S.challenge){
+      ok=count===n&&G.slots.slice(0,n).every(Boolean);
+      if(!ok){
+        var msg=count<n?"Hmm, I hear <b>more</b> sounds. Try <b>Say it slowly</b>.":count>n?"Hmm, I hear <b>fewer</b> sounds. Listen again.":"Put the frogs side by side, starting with box 1.";
+        kid("think",msg,"wiggle");
+        G.slots.forEach(function(s,i){if(s){var b=boxEl(i);b.classList.remove("bad");void b.offsetWidth;b.classList.add("bad");}});
+        return;
+      }
+    }else ok=G.slots.every(Boolean);
+  }else{
+    var wrong=[];
+    G.word.segs.forEach(function(s,i){var it=G.slots[i];var good=it&&it.g===s.g;if(it)it.ok=good;if(!good)wrong.push(i);});
+    ok=!wrong.length;
+    if(!ok){
+      renderBoxes();
+      wrong.forEach(function(i){var b=boxEl(i);b.classList.add("bad");});
+      kid("think",G.tries>=2?"Close! Tap <b>Say it slowly</b> and listen to each sound.":"Some letters need to move. Listen to each sound again.","wiggle");
+      G.busy=true;
+      setTimeout(function(){
+        wrong.forEach(function(i){if(G.slots[i]){G.tray.push(G.slots[i]);G.slots[i]=null;}});
+        G.history=[];G.busy=false;renderAll();
+      },900);
+      return;
+    }
+  }
+  /* Correct */
+  G.solved=true;
+  if(G.tries===1)G.firstTry++;
+  G.stars.push(1);
+  G.slots.forEach(function(s){if(s)s.ok=true;});
+  renderAll();
+  var cheer=CHEERS[Math.floor(Math.random()*CHEERS.length)];
+  var spelled=G.word.segs.map(function(s){return s.g;}).join(" - ");
+  var lastWord=G.idx===G.queue.length-1;
+  kid(G.stars.length%5===0&&!lastWord?"wow":"yay",cheer+" <b>"+spelled+"</b>, "+G.word.w+"!","hop");
+  G.busy=false;
+  sleep(250).then(function(){return slowly(true);});
+}
+function next(){
+  if(G.busy)return;
+  cancelSeq();
+  G.idx++;loadWord(false);
+}
+
+/* ---------- Drag and tap ---------- */
+function attachDrag(btn,item){
+  btn.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();placeItem(item,null);}});
+  btn.addEventListener("pointerdown",function(e){
+    if(e.button!==0||G.solved||G.busy)return;
+    e.preventDefault();
+    var sx=e.clientX,sy=e.clientY,moved=false,ghost=null,rect=btn.getBoundingClientRect(),over=null;
+    try{btn.setPointerCapture(e.pointerId);}catch(err){}
+    function boxAt(x,y){var t=document.elementFromPoint(x,y);return t?t.closest(".box"):null;}
+    function mv(ev){
+      if(!moved&&Math.hypot(ev.clientX-sx,ev.clientY-sy)>8){
+        moved=true;ghost=btn.cloneNode(true);ghost.classList.add("ghost");
+        ghost.style.width=rect.width+"px";ghost.style.height=rect.height+"px";
+        document.body.appendChild(ghost);btn.classList.add("lifting");
+      }
+      if(moved){
+        ghost.style.transform="translate("+(ev.clientX-rect.width/2)+"px,"+(ev.clientY-rect.height/2)+"px) scale(1.08)";
+        var b=boxAt(ev.clientX,ev.clientY);
+        if(b!==over){if(over)over.classList.remove("hover");over=b;if(over)over.classList.add("hover");}
+      }
+    }
+    function end(ev,cancel){
+      btn.removeEventListener("pointermove",mv);btn.removeEventListener("pointerup",up);btn.removeEventListener("pointercancel",cn);
+      if(over)over.classList.remove("hover");
+      if(ghost)ghost.remove();btn.classList.remove("lifting");
+      if(cancel)return;
+      if(!moved){placeItem(item,null);return;}
+      var b=boxAt(ev.clientX,ev.clientY);
+      if(b)placeItem(item,+b.dataset.i);
+    }
+    function up(ev){end(ev,false);}
+    function cn(ev){end(ev,true);}
+    btn.addEventListener("pointermove",mv);btn.addEventListener("pointerup",up);btn.addEventListener("pointercancel",cn);
+  });
+}
+
+/* ---------- Buttons ---------- */
+$("listenBtn").addEventListener("click",function(){
+  if(G.busy)return;cancelSeq();
+  kid("listen",null);
+  playWord(G.word);
+});
+$("slowBtn").addEventListener("click",function(){slowly();});
+$("checkBtn").addEventListener("click",check);
+$("nextBtn").addEventListener("click",next);
+$("undoBtn").addEventListener("click",undo);
+$("clearBtn").addEventListener("click",clearAll);
+$("mapBtn").addEventListener("click",function(){
+  cancelSeq();S.mode="letter";save();renderMode();
+  buildPieces();renderAll();
+  kid("listen","Now find the letters for each sound!");
+});
+function setMode(m){
+  if(S.mode===m)return;
+  cancelSeq();S.mode=m;save();renderMode();
+  buildPieces();renderAll();
+  kid("listen",m==="sound"?"Listen to the word. Push a frog for each sound.":"Build the word with letters. One sound in each box.");
+}
+$("modeSound").addEventListener("click",function(){setMode("sound");});
+$("modeLetter").addEventListener("click",function(){setMode("letter");});
+$("againBtn").addEventListener("click",function(){$("doneDlg").close();startRound();});
+$("nextSetBtn").addEventListener("click",function(){
+  $("doneDlg").close();
+  var ls=levelList(),i=ls.findIndex(function(L){return L.id===currentLevel().id;});
+  S.level=ls[(i+1)%ls.length].id;save();startRound();
+});
+document.addEventListener("keydown",function(e){
+  if(document.querySelector("dialog[open]"))return;
+  if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.key==="l"||e.key==="L"){$("listenBtn").click();}
+  if((e.key==="z"||e.key==="Z")&&(e.metaKey||e.ctrlKey)){e.preventDefault();undo();}
+});
+
+/* ---------- Settings ---------- */
+$("openSettings").addEventListener("click",function(){
+  loadVoices();
+  $("rateSel").value=String(S.rate);
+  $("optEach").checked=S.each;$("optChallenge").checked=S.challenge;$("optShow").checked=S.showWord;$("optAutoplay").checked=S.autoplay;
+  var n=Object.keys(aiFiles).length,t=teacherRecs.size;
+  $("audioStatus").textContent=(n?"AI sound files loaded: "+n+". ":"No AI sound files found, using the browser voice. ")+(t?"Teacher recordings from Phonogram Studio: "+t+".":"Teacher recordings made in Phonogram Studio on this browser play first.");
+  $("settingsDlg").showModal();
+});
+$("settingsDlg").addEventListener("close",function(){
+  var oldCh=S.challenge;
+  S.rate=+$("rateSel").value;S.voiceURI=$("voiceSel").value||"";
+  S.each=$("optEach").checked;S.challenge=$("optChallenge").checked;S.showWord=$("optShow").checked;S.autoplay=$("optAutoplay").checked;
+  save();
+  if(oldCh!==S.challenge&&!G.solved)buildPieces();
+  renderAll();
+});
+
+/* ---------- Teacher ---------- */
+function renderPreview(){
+  var pv=$("preview");pv.innerHTML="";
+  var lines=$("listText").value.split("\n").filter(function(l){return l.trim();});
+  if(!lines.length){pv.appendChild(el("p","status","Your words will show up here as sound boxes."));return;}
+  lines.forEach(function(line){
+    var w=parseLine(line);if(!w)return;
+    var row=el("div","pv");row.appendChild(el("span","w",w.w));
+    var bad=false;
+    w.segs.forEach(function(s){var t=makeTile(s.g);t.title=s.label||"Unknown phonogram";row.appendChild(t);if(!s.ok)bad=true;});
+    row.appendChild(el("span","status",w.segs.length+" sound"+(w.segs.length===1?"":"s")));
+    if(w.segs.length>5)row.appendChild(el("span","warn","More than 5 boxes"));
+    if(bad)row.appendChild(el("span","warn","Not in Phonogram Studio, so no sound file"));
+    pv.appendChild(row);
+  });
+}
+$("openTeacher").addEventListener("click",function(){
+  $("listName").value=S.customName||"";
+  $("listText").value=S.customText||"";
+  $("roundSel").value=String(S.round);$("orderSel").value=S.order;
+  renderPreview();
+  $("teacherDlg").showModal();
+});
+$("listText").addEventListener("input",renderPreview);
+$("suggestBtn").addEventListener("click",function(){
+  var ta=$("listText");
+  ta.value=ta.value.split("\n").map(function(l){
+    if(!l.trim())return l;
+    if(l.indexOf("=")>=0&&l.split("=")[1].trim())return l.trim();
+    var w=l.split("=")[0].trim().toLowerCase();
+    return w+" = "+autoSeg(w);
+  }).join("\n");
+  renderPreview();
+  toast("Check the sounds. Change any that do not match how the word is said.");
+});
+$("tCancel").addEventListener("click",function(){$("teacherDlg").close();});
+function readTeacherForm(){
+  var words=$("listText").value.split("\n").map(parseLine).filter(Boolean);
+  return {words:words,name:$("listName").value.trim()||"My list",round:+$("roundSel").value,order:$("orderSel").value};
+}
+$("useList").addEventListener("click",function(){
+  var f=readTeacherForm();
+  S.round=f.round;S.order=f.order;
+  if(f.words.length){
+    S.customText=f.words.map(function(w){return w.src;}).join("\n");S.customName=f.name;S.level="custom";
+  }else{S.customText="";S.customName="";if(S.level==="custom")S.level="cvc";}
+  save();$("teacherDlg").close();startRound();
+  toast(f.words.length?"Using "+f.name+" ("+f.words.length+" words).":"Round settings saved.");
+});
+$("shareBtn").addEventListener("click",function(){
+  var f=readTeacherForm();
+  if(!f.words.length){toast("Add some words first.");return;}
+  var q=new URLSearchParams();
+  q.set("list",f.words.map(function(w){return w.src;}).join("|"));
+  q.set("name",f.name);q.set("round",String(f.round));q.set("order",f.order);
+  var url=location.origin+location.pathname+"#"+q.toString();
+  var done=function(){toast("Student link copied. Paste it in Canvas or your class page.");};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(done,function(){prompt("Copy this link:",url);});}
+  else prompt("Copy this link:",url);
+});
+
+/* ---------- Start ---------- */
+renderMode();
+startRound();
+loadPack();
+loadTeacherRecs();
+})();
+</script>
+</body>
+</html>
